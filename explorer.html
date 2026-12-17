@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#030712">
+  <meta name="description" content="Explore illustrative asteroid records, physical properties, orbital characteristics, and hazard classifications in the ASTROHAZARD educational dataset explorer.">
+  <title>Asteroid Explorer | ASTROHAZARD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300..700&family=Goldman:wght@400;700&family=Michroma&family=Orbitron:wght@500..800&family=Oxanium:wght@500..700&family=Share+Tech+Mono&family=Syne:wght@600..800&family=Tektur:wght@500..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      --space:#030712; --navy:#071426; --blue:#0B1F3A; --ocean:#102C50;
+      --electric:#2563EB; --cyan:#22D3EE; --white:#F1F5F9; --muted:#94A3B8;
+      --violet:#818CF8; --red:#F87171; --green:#34D399;
+      --line:rgba(96,165,250,.16); --panel:rgba(7,20,38,.78);
+      --radius:18px; --shadow:0 18px 60px rgba(0,0,0,.24);
+      --display:var(--display),sans-serif; --body:"Outfit",sans-serif; --mono:var(--mono),monospace;
+      --max:1180px;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:96px; }
+    body {
+      margin:0; color:var(--white);
+      background:radial-gradient(ellipse at 78% 5%,rgba(37,99,235,.13),transparent 34%),
+        radial-gradient(ellipse at 12% 38%,rgba(34,211,238,.055),transparent 30%),var(--space);
+      font-family:var(--body); line-height:1.6; overflow-x:hidden;
+    }
+    body::before {
+      content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.25;
+      background-image:radial-gradient(1px 1px at 12% 18%,#dbeafe 50%,transparent 100%),
+        radial-gradient(1px 1px at 76% 24%,#93c5fd 50%,transparent 100%),
+        radial-gradient(1px 1px at 43% 72%,#e0f2fe 50%,transparent 100%),
+        radial-gradient(1px 1px at 88% 81%,#bfdbfe 50%,transparent 100%);
+      background-size:310px 260px,420px 360px,370px 310px,510px 420px;
+      animation:starShift 100s linear infinite;
+    }
+    @keyframes starShift { to { background-position:310px 520px,-420px 360px,370px -310px,-510px 420px; } }
+    @keyframes drift { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    @keyframes orbitSpin { to { transform:rotate(360deg); } }
+    @keyframes rise { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+    a { color:inherit; text-decoration:none; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { opacity:.38; cursor:not-allowed; transform:none!important; }
+    .container { width:min(var(--max),calc(100% - 48px)); margin-inline:auto; }
+    .mono,.eyebrow,.section-kicker,.stat-value,.table-code,.table-num { font-family:var(--mono); }
+    .eyebrow { display:inline-flex; align-items:center; gap:9px; color:var(--cyan); font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:20px; height:1px; background:var(--cyan); box-shadow:0 0 8px rgba(34,211,238,.5); }
+    h1,h2,h3,p { margin-top:0; }
+    h1,h2,h3 { font-family:var(--display); letter-spacing:-.035em; }
+    .muted { color:var(--muted); }
+    .topbar { position:sticky; top:0; z-index:100; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); background:rgba(3,7,18,.86); border-bottom:1px solid var(--line); }
+    .nav-wrap { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .brand { display:flex; align-items:center; gap:12px; min-width:max-content; }
+    .brand-mark { width:37px; height:37px; display:grid; place-items:center; border-radius:12px; color:var(--cyan); border:1px solid rgba(34,211,238,.36); background:linear-gradient(145deg,rgba(37,99,235,.25),rgba(34,211,238,.06)); box-shadow:0 0 24px rgba(34,211,238,.08); }
+    .brand-mark svg { width:22px; height:22px; }
+    .brand-name { font:700 16px var(--display); letter-spacing:.13em; }
+    .brand-name span { color:var(--cyan); }
+    .nav-links { display:flex; align-items:center; gap:clamp(15px,2.3vw,27px); color:#9aabc0; font-size:12px; font-weight:600; }
+    .nav-links a { padding:28px 0; position:relative; transition:color .2s; white-space:nowrap; }
+    .nav-links a:hover,.nav-links a.active { color:var(--white); }
+    .nav-links a.active::after { content:""; position:absolute; bottom:19px; left:0; right:0; height:2px; background:var(--cyan); box-shadow:0 0 10px rgba(34,211,238,.55); }
+    .nav-status { display:flex; align-items:center; gap:8px; color:var(--muted); font:9px var(--mono); letter-spacing:.08em; white-space:nowrap; }
+    .status-dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 10px rgba(52,211,153,.7); }
+    .menu-toggle { display:none; width:42px; height:42px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--white); }
+    .menu-toggle svg { width:20px; height:20px; }
+    main { padding-bottom:72px; }
+    .hero { position:relative; padding:56px 0 30px; overflow:hidden; }
+    .hero::before { content:""; position:absolute; width:440px; height:300px; right:-130px; top:-70px; border-radius:50%; background:rgba(37,99,235,.11); filter:blur(85px); pointer-events:none; }
+    .hero-grid { display:grid; grid-template-columns:1.25fr .75fr; align-items:center; gap:36px; }
+    .hero-badge { display:inline-flex; align-items:center; gap:9px; padding:7px 11px; border:1px solid rgba(34,211,238,.25); border-radius:999px; color:var(--cyan); background:rgba(34,211,238,.06); font:500 10px var(--mono); letter-spacing:.1em; }
+    .pulse { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 5px rgba(52,211,153,.1); }
+    .hero h1 { margin:18px 0 13px; font-size:clamp(2.3rem,5vw,3.8rem); line-height:1.04; letter-spacing:-.055em; }
+    .hero h1 span { color:var(--cyan); }
+    .hero-copy { max-width:670px; color:#a5b4c8; font-size:13px; line-height:1.85; margin-bottom:18px; }
+    .hero-meta { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+    .pill { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border-radius:999px; border:1px solid var(--line); background:rgba(11,31,58,.56); color:#b6c5d8; font:10px var(--mono); }
+    .pill.demo { color:#fbbf24; border-color:rgba(251,191,36,.25); background:rgba(251,191,36,.07); }
+    .hero-art { min-height:225px; display:grid; place-items:center; position:relative; }
+    .orbit { position:absolute; width:245px; height:132px; border:1px solid rgba(34,211,238,.2); border-radius:50%; transform:rotate(-25deg); }
+    .orbit.two { width:300px; height:168px; transform:rotate(34deg); border-color:rgba(129,140,248,.2); }
+    .orbit.three { width:340px; height:190px; transform:rotate(-57deg); border-color:rgba(37,99,235,.16); }
+    .planet { width:83px; height:83px; border-radius:44% 56% 54% 46%; position:relative; z-index:1; background:radial-gradient(circle at 30% 27%,#a5b4c7,#52647c 42%,#102c50 78%); box-shadow:inset -13px -12px 20px rgba(0,0,0,.48),0 0 48px rgba(37,99,235,.24); transform:rotate(-22deg); }
+    .asteroid { position:absolute; z-index:2; width:21px; height:17px; border-radius:42% 58% 61% 39%; top:28px; right:20%; transform:rotate(25deg); background:linear-gradient(135deg,#cbd5e1,#64748b 55%,#334155); box-shadow:0 0 18px rgba(148,163,184,.25); }
+    .hero-art-label { position:absolute; bottom:0; right:4%; color:#71849d; font:9px var(--mono); letter-spacing:.12em; }
+    .section { padding:27px 0; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:22px; margin-bottom:18px; }
+    .section-kicker { color:var(--cyan); font-size:10px; letter-spacing:.16em; margin-bottom:7px; }
+    h2 { font:600 clamp(21px,3vw,27px)/1.2 var(--display); margin:0 0 7px; }
+    .section-desc { color:var(--muted); font-size:12px; margin:0; }
+    .section-note { color:#71849d; font:10px var(--mono); text-align:right; }
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+    .stat-card,.panel,.edu-card,.action-card { border:1px solid var(--line); border-radius:var(--radius); background:linear-gradient(145deg,rgba(16,44,80,.48),rgba(7,20,38,.82)); box-shadow:var(--shadow); position:relative; overflow:hidden; }
+    .stat-card { padding:18px; min-height:150px; transition:transform .25s,border-color .25s; animation:rise .55s both; }
+    .stat-card:hover,.action-card:hover { transform:translateY(-4px); border-color:rgba(34,211,238,.38); }
+    .stat-card::after { content:""; position:absolute; width:100px; height:100px; right:-38px; top:-48px; border-radius:50%; background:var(--accent); opacity:.08; filter:blur(10px); }
+    .stat-top { display:flex; align-items:center; justify-content:space-between; color:#9aabc0; font-size:11px; }
+    .stat-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); border:1px solid color-mix(in srgb,var(--accent) 25%,transparent); }
+    .stat-icon svg { width:17px; height:17px; }
+    .stat-value { font-size:29px; letter-spacing:-.06em; font-weight:500; margin:12px 0 1px; }
+    .stat-foot { display:flex; justify-content:space-between; gap:8px; color:#8294aa; font-size:9px; }
+    .stat-percent { color:var(--accent); font:10px var(--mono); white-space:nowrap; }
+    .panel { padding:21px; }
+    .search-panel { display:grid; grid-template-columns:1fr auto; align-items:end; gap:16px; }
+    .panel-heading h2 { font-size:18px; margin:0 0 5px; }
+    .panel-heading p { color:var(--muted); font-size:11px; margin:0; }
+    .search-controls { display:flex; gap:9px; min-width:min(100%,510px); }
+    .search-wrap { flex:1; min-width:0; position:relative; }
+    .search-wrap i { position:absolute; left:15px; top:50%; transform:translateY(-50%); color:var(--cyan); }
+    .control-input,.control-select { width:100%; min-height:45px; border:1px solid rgba(148,163,184,.2); border-radius:10px; background:rgba(3,7,18,.58); color:var(--white); outline:none; padding:0 13px; transition:border .2s,box-shadow .2s; }
+    .search-wrap .control-input { padding-left:43px; }
+    .control-input::placeholder { color:#64748b; }
+    .control-input:focus,.control-select:focus { border-color:rgba(34,211,238,.65); box-shadow:0 0 0 3px rgba(34,211,238,.08); }
+    .control-select option { background:var(--navy); color:var(--white); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:43px; padding:0 15px; border:1px solid transparent; border-radius:9px; color:#fff; background:linear-gradient(110deg,#2563eb,#0e7490); font:700 10px var(--mono); letter-spacing:.045em; transition:transform .2s,filter .2s,border-color .2s,box-shadow .2s; white-space:nowrap; }
+    .btn:hover { transform:translateY(-2px); filter:brightness(1.12); box-shadow:0 10px 24px rgba(37,99,235,.18); }
+    .btn.secondary { background:rgba(148,163,184,.07); border-color:var(--line); color:var(--white); }
+    .btn.secondary:hover { border-color:rgba(34,211,238,.45); }
+    .btn.ghost { background:transparent; color:var(--muted); border-color:rgba(148,163,184,.16); }
+    .btn.ghost:hover { color:var(--cyan); border-color:rgba(34,211,238,.35); }
+    .filter-layout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:17px; align-items:start; }
+    .filter-panel { padding:20px; }
+    .filter-title { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:17px; }
+    .filter-title h3 { margin:0; font-size:15px; }
+    .filter-title i { color:var(--cyan); }
+    .filter-mobile-toggle { display:none; width:100%; justify-content:space-between; margin-bottom:12px; }
+    .filter-content { display:grid; gap:14px; }
+    .filter-group label,.field-label { display:block; color:#cbd7e6; font-size:10px; font-weight:700; margin-bottom:7px; }
+    .filter-group .control-select { min-height:41px; font-size:11px; }
+    .range-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .range-row .control-input { min-height:40px; font:11px var(--mono); padding:0 10px; }
+    .unit-label { display:flex; justify-content:space-between; color:#71849d; font:9px var(--mono); margin-top:5px; }
+    .filter-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:3px; }
+    .filter-actions .btn { padding:0 9px; min-height:40px; font-size:9px; }
+    .filter-feedback { min-height:18px; color:var(--muted); font-size:10px; margin:0; }
+    .filter-feedback.error { color:var(--red); }
+    .results-panel { min-width:0; padding:0; }
+    .table-top { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:18px 20px; border-bottom:1px solid var(--line); }
+    .table-top h3 { font:600 15px var(--display); margin:0 0 4px; }
+    .table-top p { color:var(--muted); font-size:10px; margin:0; }
+    .table-tools { display:flex; align-items:center; gap:9px; color:var(--muted); font:10px var(--mono); }
+    .table-tools select { width:auto; min-height:34px; padding:0 25px 0 9px; font:10px var(--mono); }
+    .table-scroll { width:100%; overflow-x:auto; scrollbar-color:#24486e #071426; scrollbar-width:thin; }
+    table { border-collapse:collapse; width:100%; min-width:1050px; text-align:left; }
+    th { color:#8294aa; font:9px var(--mono); letter-spacing:.075em; text-transform:uppercase; padding:13px 13px; background:rgba(3,7,18,.35); white-space:nowrap; border-bottom:1px solid rgba(96,165,250,.1); }
+    th button { color:inherit; background:none; border:0; padding:0; font:inherit; letter-spacing:inherit; text-transform:inherit; display:inline-flex; align-items:center; gap:6px; }
+    th button:hover { color:var(--cyan); }
+    th button .sort-icon { color:#536a85; font-size:9px; }
+    th button[aria-sort="ascending"],th button[aria-sort="descending"] { color:var(--cyan); }
+    td { color:#c1cddd; padding:13px 13px; font-size:10px; border-top:1px solid rgba(96,165,250,.075); white-space:nowrap; }
+    tbody tr { transition:background .2s; }
+    tbody tr:hover { background:rgba(37,99,235,.075); }
+    .table-code { color:var(--cyan); font-size:10px; }
+    .table-name { color:#e4edf7; font-weight:650; }
+    .table-num { color:#b9c9dc; font-size:10px; font-variant-numeric:tabular-nums; }
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:99px; font:9px var(--mono); border:1px solid; }
+    .badge::before { content:""; width:5px; height:5px; border-radius:50%; background:currentColor; }
+    .badge.hazard { color:var(--red); border-color:rgba(248,113,113,.25); background:rgba(248,113,113,.08); }
+    .badge.safe { color:var(--green); border-color:rgba(52,211,153,.25); background:rgba(52,211,153,.08); }
+    .badge.unknown { color:var(--violet); border-color:rgba(129,140,248,.25); background:rgba(129,140,248,.08); }
+    .row-actions { display:flex; gap:6px; }
+    .row-btn { min-height:29px; padding:0 9px; border-radius:6px; border:1px solid rgba(34,211,238,.23); background:rgba(34,211,238,.055); color:var(--cyan); font:9px var(--mono); transition:background .2s,border-color .2s; }
+    .row-btn:hover { background:rgba(34,211,238,.14); border-color:var(--cyan); }
+    .row-btn.classify { color:#a5b4fc; border-color:rgba(129,140,248,.25); background:rgba(129,140,248,.06); }
+    .row-btn.classify:hover { background:rgba(129,140,248,.14); border-color:var(--violet); }
+    .table-bottom { padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; color:#71849d; font:10px var(--mono); border-top:1px solid var(--line); }
+    .pagination { display:flex; align-items:center; gap:5px; }
+    .page-btn { min-width:31px; height:31px; border:1px solid rgba(148,163,184,.15); border-radius:7px; background:rgba(3,7,18,.35); color:#a9b8ca; font:10px var(--mono); transition:.2s; }
+    .page-btn:hover:not(:disabled),.page-btn.active { color:var(--cyan); border-color:rgba(34,211,238,.4); background:rgba(34,211,238,.08); }
+    .empty-state { display:none; padding:58px 20px; text-align:center; }
+    .empty-state.visible { display:block; animation:rise .35s both; }
+    .empty-icon { width:58px; height:58px; display:grid; place-items:center; margin:0 auto 16px; border:1px solid rgba(34,211,238,.2); border-radius:18px; color:var(--cyan); background:rgba(34,211,238,.06); font-size:21px; }
+    .empty-state h3 { margin:0 0 7px; font-size:16px; letter-spacing:.04em; }
+    .empty-state p { color:var(--muted); font-size:11px; margin:0 0 17px; }
+    .data-note { margin-top:15px; padding:13px 15px; border:1px solid rgba(34,211,238,.16); border-radius:11px; background:rgba(34,211,238,.04); color:#9fb2c9; font-size:10px; line-height:1.75; }
+    .data-note strong { color:#c9f5fc; }
+    .edu-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .edu-card { padding:20px; transition:transform .25s,border-color .25s; }
+    .edu-card:hover { transform:translateY(-3px); border-color:rgba(34,211,238,.3); }
+    .edu-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:11px; color:var(--cyan); background:rgba(34,211,238,.08); border:1px solid rgba(34,211,238,.18); margin-bottom:14px; }
+    .edu-card h3 { margin:0 0 7px; font-size:14px; }
+    .edu-card p { color:var(--muted); font-size:10px; line-height:1.8; margin:0; }
+    .info-panel { margin-top:15px; padding:16px 18px; border:1px solid rgba(248,191,36,.17); border-radius:12px; background:rgba(251,191,36,.035); color:#aebdd0; font-size:10px; line-height:1.8; }
+    .info-panel strong { color:#f5d58a; }
+    .actions-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .action-card { padding:20px; transition:transform .25s,border-color .25s; }
+    .action-icon { width:39px; height:39px; display:grid; place-items:center; border-radius:12px; color:var(--cyan); background:rgba(34,211,238,.08); border:1px solid rgba(34,211,238,.18); margin-bottom:14px; }
+    .action-card h3 { font:600 14px var(--display); margin:0 0 6px; }
+    .action-card p { min-height:34px; color:var(--muted); font-size:10px; margin:0 0 13px; }
+    .text-link { color:var(--cyan); font-size:10px; font-weight:700; }
+    .text-link i { margin-left:5px; transition:transform .2s; }
+    .action-card:hover .text-link i { transform:translateX(4px); }
+    footer { border-top:1px solid var(--line); background:rgba(3,7,18,.68); padding:32px 0 20px; }
+    .footer-main { display:flex; justify-content:space-between; align-items:flex-start; gap:35px; padding-bottom:24px; }
+    .footer-copy { max-width:360px; color:#7f91a8; font-size:10px; margin:11px 0 0; line-height:1.8; }
+    .footer-links { display:flex; flex-wrap:wrap; gap:17px; color:#91a3b9; font-size:10px; }
+    .footer-links a:hover { color:var(--cyan); }
+    .footer-bottom { border-top:1px solid var(--line); padding-top:16px; display:flex; justify-content:space-between; gap:14px; color:#62758d; font:9px var(--mono); }
+    .reveal { opacity:0; transform:translateY(17px); transition:opacity .6s ease,transform .6s ease; }
+    .reveal.in-view { opacity:1; transform:translateY(0); }
+    :focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+    @media(max-width:1050px) {
+      .nav-status { display:none; } .nav-links { gap:17px; }
+      .filter-layout { grid-template-columns:230px minmax(0,1fr); }
+    }
+    @media(max-width:800px) {
+      .container { width:min(100% - 34px,700px); }
+      .nav-wrap { min-height:68px; }
+      .menu-toggle { display:grid; place-items:center; }
+      .nav-links { display:none; position:absolute; top:68px; left:0; right:0; padding:10px 24px 18px; background:rgba(3,7,18,.98); border-bottom:1px solid var(--line); flex-direction:column; align-items:stretch; gap:0; }
+      .nav-links.open { display:flex; }
+      .nav-links a { padding:12px 3px; }
+      .nav-links a.active::after { bottom:5px; right:auto; width:26px; }
+      .hero { padding-top:42px; }
+      .hero-grid { grid-template-columns:1fr .62fr; gap:10px; }
+      .hero-art { transform:scale(.82); transform-origin:center right; }
+      .stats-grid { grid-template-columns:repeat(2,1fr); }
+      .search-panel { grid-template-columns:1fr; }
+      .search-controls { min-width:0; }
+      .filter-layout { grid-template-columns:1fr; }
+      .filter-mobile-toggle { display:flex; }
+      .filter-panel { padding:14px; }
+      .filter-panel .filter-title { display:none; }
+      .filter-content { display:none; padding-top:2px; }
+      .filter-content.open { display:grid; animation:rise .25s both; }
+      .filter-content { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .filter-actions { grid-column:1/-1; }
+      .filter-feedback { grid-column:1/-1; }
+      .edu-grid,.actions-grid { grid-template-columns:repeat(2,1fr); }
+      .footer-main { flex-direction:column; }
+    }
+    @media(max-width:560px) {
+      .container { width:calc(100% - 28px); }
+      .hero-grid { grid-template-columns:1fr; }
+      .hero-art { min-height:155px; transform:scale(.78); transform-origin:center; margin:-5px 0 -4px; }
+      .hero h1 { font-size:clamp(2.2rem,10vw,3.2rem); }
+      .hero-copy { font-size:12px; }
+      .section { padding:22px 0; }
+      .section-head { align-items:flex-start; flex-direction:column; gap:8px; }
+      .section-note { text-align:left; }
+      .stats-grid { gap:9px; }
+      .stat-card { padding:14px; min-height:137px; }
+      .stat-value { font-size:24px; }
+      .stat-foot { flex-direction:column; gap:1px; }
+      .search-panel { padding:17px; }
+      .search-controls { flex-wrap:wrap; }
+      .search-wrap { flex-basis:100%; }
+      .search-controls .btn { flex:1; }
+      .filter-content { grid-template-columns:1fr 1fr; gap:11px; }
+      .table-top { align-items:flex-start; flex-direction:column; padding:16px; }
+      .table-tools { width:100%; justify-content:space-between; }
+      .table-bottom { flex-direction:column; align-items:flex-start; }
+      .pagination { width:100%; justify-content:flex-start; flex-wrap:wrap; }
+      .edu-grid,.actions-grid { grid-template-columns:1fr; }
+      .footer-links { gap:12px 16px; }
+      .footer-bottom { flex-direction:column; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+      .reveal { opacity:1; transform:none; }
+    }
+  </style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Sticky application navigation -->
+  <header class="topbar">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="ASTROHAZARD home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 14.4 9.6 21.2 12l-6.8 2.4L12 21.2l-2.4-6.8L2.8 12l6.8-2.4L12 2.8Z" stroke="currentColor" stroke-width="1.35"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/></svg></span>
+        <span class="brand-name">ASTRO<span>HAZARD</span></span>
+      </a>
+      <nav class="nav-links" id="primaryNav" aria-label="Primary navigation">
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="classifier.html">Classifier</a>
+        <a class="active" href="explorer.html" aria-current="page">Explorer</a>
+        <a href="insights.html">Model Insights</a>
+        <a href="index.html#about">About</a>
+      </nav>
+      <div class="nav-status"><span class="status-dot"></span> DATA EXPLORER</div>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primaryNav">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Page introduction and orbital visual -->
+    <header class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badge"><span class="pulse"></span> ASTEROID DATABASE EXPLORER</div>
+          <h1>EXPLORE THE<br><span>ASTEROID DATASET</span></h1>
+          <p class="hero-copy">Search, filter, and investigate asteroid records through their physical properties, orbital characteristics, and hazard classifications.</p>
+          <div class="hero-meta">
+            <span class="pill"><span class="status-dot"></span> LOCAL DEMONSTRATION RECORDS</span>
+            <span class="pill demo"><i class="fa-solid fa-flask"></i> DEMO DATA · ILLUSTRATIVE ONLY</span>
+          </div>
+        </div>
+        <div class="hero-art" role="img" aria-label="Abstract asteroid and orbital paths">
+          <div class="orbit"></div><div class="orbit two"></div><div class="orbit three"></div>
+          <div class="planet"></div><div class="asteroid"></div>
+          <div class="hero-art-label">CATALOGUE VIEW / 04</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Illustrative dataset statistics: counts intentionally sum to 25,000 -->
+    <section class="section reveal" aria-labelledby="statsTitle">
+      <div class="container">
+        <div class="section-head">
+          <div><div class="section-kicker">01 / DATASET SNAPSHOT</div><h2 id="statsTitle">A quick view of the catalogue</h2><p class="section-desc">Illustrative distribution for interface demonstration only. These are not live dataset statistics.</p></div>
+          <div class="section-note">TOTAL REPRESENTED RECORDS · 25,000</div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card" style="--accent:var(--cyan)">
+            <div class="stat-top"><span>Total Records</span><span class="stat-icon"><i class="fa-solid fa-database"></i></span></div>
+            <div class="stat-value" data-count="25000">25,000</div>
+            <div class="stat-foot"><span>Illustrative catalogue size</span><span class="stat-percent">100%</span></div>
+          </article>
+          <article class="stat-card" style="--accent:var(--red)">
+            <div class="stat-top"><span>Potentially Hazardous</span><span class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></span></div>
+            <div class="stat-value" data-count="500">500</div>
+            <div class="stat-foot"><span>Screening category</span><span class="stat-percent">2%</span></div>
+          </article>
+          <article class="stat-card" style="--accent:var(--green)">
+            <div class="stat-top"><span>Non-Hazardous</span><span class="stat-icon"><i class="fa-solid fa-shield-check"></i></span></div>
+            <div class="stat-value" data-count="24000">24,000</div>
+            <div class="stat-foot"><span>Confirmed target label</span><span class="stat-percent">96%</span></div>
+          </article>
+          <article class="stat-card" style="--accent:var(--violet)">
+            <div class="stat-top"><span>Unlabelled</span><span class="stat-icon"><i class="fa-solid fa-circle-question"></i></span></div>
+            <div class="stat-value" data-count="500">500</div>
+            <div class="stat-foot"><span>Target label unavailable</span><span class="stat-percent">2%</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search controls -->
+    <section class="section reveal" aria-labelledby="searchTitle">
+      <div class="container">
+        <div class="panel search-panel">
+          <div class="panel-heading"><div class="section-kicker">02 / RECORD LOOKUP</div><h2 id="searchTitle">SEARCH ASTEROIDS</h2><p>Find an asteroid using its name or dataset identifier.</p></div>
+          <div class="search-controls">
+            <div class="search-wrap"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input class="control-input" id="searchInput" type="search" placeholder="Search by asteroid name or ID..." autocomplete="off" aria-label="Search asteroid by name or ID"></div>
+            <button class="btn" id="searchButton" type="button"><i class="fa-solid fa-magnifying-glass"></i> SEARCH</button>
+            <button class="btn secondary" id="clearSearch" type="button" aria-label="Clear search"><i class="fa-solid fa-xmark"></i> CLEAR</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Combined filter sidebar and record table -->
+    <section class="section reveal" id="records" aria-labelledby="recordsTitle">
+      <div class="container">
+        <div class="section-head">
+          <div><div class="section-kicker">03 / CATALOGUE BROWSER</div><h2 id="recordsTitle">ASTEROID RECORDS</h2><p class="section-desc">Browse the available records and inspect their physical and orbital characteristics.</p></div>
+          <div class="section-note"><i class="fa-solid fa-flask"></i> ALL ROWS ARE FICTIONAL DEMO RECORDS</div>
+        </div>
+        <div class="filter-layout">
+          <aside class="panel filter-panel" aria-labelledby="filterTitle">
+            <button class="btn secondary filter-mobile-toggle" id="filterToggle" type="button" aria-expanded="false" aria-controls="filterContent"><span><i class="fa-solid fa-sliders"></i> FILTER DATASET</span><i class="fa-solid fa-chevron-down" id="filterChevron"></i></button>
+            <div class="filter-title"><h3 id="filterTitle"><i class="fa-solid fa-sliders"></i> FILTER DATASET</h3><span class="muted mono" style="font-size:9px">04 FILTERS</span></div>
+            <div class="filter-content" id="filterContent">
+              <div class="filter-group">
+                <label for="classificationFilter">Hazard Classification</label>
+                <select class="control-select" id="classificationFilter">
+                  <option value="all">All classifications</option>
+                  <option value="hazard">Potentially Hazardous</option>
+                  <option value="safe">Non-Hazardous</option>
+                  <option value="unknown">Unlabelled</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Diameter range</label>
+                <div class="range-row"><input class="control-input" id="diameterMin" type="number" min="0" max="10" step="0.001" placeholder="Min" aria-label="Minimum diameter in kilometres"><input class="control-input" id="diameterMax" type="number" min="0" max="10" step="0.001" placeholder="Max" aria-label="Maximum diameter in kilometres"></div>
+                <div class="unit-label"><span>MIN / MAX</span><span>km · 0–10</span></div>
+              </div>
+              <div class="filter-group">
+                <label>Eccentricity range</label>
+                <div class="range-row"><input class="control-input" id="eccentricityMin" type="number" min="0" max="0.999" step="0.001" placeholder="Min" aria-label="Minimum eccentricity"><input class="control-input" id="eccentricityMax" type="number" min="0" max="0.999" step="0.001" placeholder="Max" aria-label="Maximum eccentricity"></div>
+                <div class="unit-label"><span>MIN / MAX</span><span>0–0.999</span></div>
+              </div>
+              <div class="filter-group">
+                <label>Inclination range</label>
+                <div class="range-row"><input class="control-input" id="inclinationMin" type="number" min="0" max="180" step="0.1" placeholder="Min" aria-label="Minimum inclination in degrees"><input class="control-input" id="inclinationMax" type="number" min="0" max="180" step="0.1" placeholder="Max" aria-label="Maximum inclination in degrees"></div>
+                <div class="unit-label"><span>MIN / MAX</span><span>degrees · 0–180</span></div>
+              </div>
+              <div class="filter-group">
+                <label>MOID range</label>
+                <div class="range-row"><input class="control-input" id="moidMin" type="number" min="0" max="2" step="0.001" placeholder="Min" aria-label="Minimum MOID in astronomical units"><input class="control-input" id="moidMax" type="number" min="0" max="2" step="0.001" placeholder="Max" aria-label="Maximum MOID in astronomical units"></div>
+                <div class="unit-label"><span>MIN / MAX</span><span>AU · 0–2</span></div>
+              </div>
+              <div class="filter-actions"><button class="btn" id="applyFilters" type="button"><i class="fa-solid fa-filter"></i> APPLY FILTERS</button><button class="btn secondary" id="resetFilters" type="button"><i class="fa-solid fa-rotate-left"></i> RESET FILTERS</button></div>
+              <p class="filter-feedback" id="filterFeedback" aria-live="polite">No filters applied.</p>
+            </div>
+          </aside>
+
+          <section class="panel results-panel" aria-label="Asteroid records table">
+            <div class="table-top">
+              <div><h3>CATALOGUE RESULTS</h3><p id="resultSummary" aria-live="polite">Showing demonstration records</p></div>
+              <div class="table-tools"><label for="pageSize">ROWS</label><select class="control-select" id="pageSize" aria-label="Records per page"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select><span>PER PAGE</span></div>
+            </div>
+            <div class="table-scroll" id="tableScroll">
+              <table>
+                <thead><tr>
+                  <th><button type="button" data-sort="id" aria-sort="none">Asteroid ID <i class="fa-solid fa-sort sort-icon"></i></button></th>
+                  <th><button type="button" data-sort="name" aria-sort="none">Asteroid Name <i class="fa-solid fa-sort sort-icon"></i></button></th>
+                  <th><button type="button" data-sort="diameter" aria-sort="none">Diameter (km) <i class="fa-solid fa-sort sort-icon"></i></button></th>
+                  <th><button type="button" data-sort="magnitude" aria-sort="none">Absolute Magnitude (H) <i class="fa-solid fa-sort sort-icon"></i></button></th>
+                  <th><button type="button" data-sort="eccentricity" aria-sort="none">Eccentricity <i class="fa-solid fa-sort sort-icon"></i></button></th>
+                  <th><button type="button" data-sort="inclination" aria-sort="none">Inclination (°) <i class="fa-solid fa-sort sort-icon"></i></button></th>
+                  <th><button type="button" data-sort="moid" aria-sort="none">MOID (AU) <i class="fa-solid fa-sort sort-icon"></i></button></th>
+                  <th>Classification</th><th>Action</th>
+                </tr></thead>
+                <tbody id="recordsBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="emptyState">
+              <div class="empty-icon"><i class="fa-solid fa-satellite"></i></div>
+              <h3>NO ASTEROIDS FOUND</h3>
+              <p>Try changing your search term or adjusting your filters.</p>
+              <button class="btn secondary" id="emptyReset" type="button"><i class="fa-solid fa-rotate-left"></i> RESET FILTERS</button>
+            </div>
+            <div class="table-bottom" id="tableBottom">
+              <span id="recordCount">Showing 1–10 of 25 demonstration records</span>
+              <nav class="pagination" id="pagination" aria-label="Table pagination">
+                <button class="page-btn" id="prevPage" type="button" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></button>
+                <span id="pageNumbers" style="display:flex;gap:5px"></span>
+                <button class="page-btn" id="nextPage" type="button" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></button>
+              </nav>
+            </div>
+          </section>
+        </div>
+        <div class="data-note"><strong><i class="fa-solid fa-circle-info"></i> DEMONSTRATION DATA:</strong> The records displayed in this frontend demonstration are illustrative. Actual values, labels, and record counts will be loaded from the project's selected asteroid dataset during backend integration. All current rows are fictional examples and are not retrieved from a live database.</div>
+      </div>
+    </section>
+
+    <!-- Concise scientific context -->
+    <section class="section reveal" aria-labelledby="understandingTitle">
+      <div class="container">
+        <div class="section-head"><div><div class="section-kicker">04 / SCIENCE NOTES</div><h2 id="understandingTitle">UNDERSTANDING THE DATA</h2><p class="section-desc">A quick guide to the physical and orbital fields shown in the catalogue.</p></div></div>
+        <div class="edu-grid">
+          <article class="edu-card"><div class="edu-icon"><i class="fa-solid fa-ruler-combined"></i></div><h3>Size &amp; Brightness</h3><p>Diameter estimates an asteroid's physical size. Absolute magnitude (H) describes its intrinsic brightness; it is related to size but also depends on reflectivity.</p></article>
+          <article class="edu-card"><div class="edu-icon"><i class="fa-solid fa-route"></i></div><h3>Orbital Characteristics</h3><p>Eccentricity describes an orbit's shape, inclination describes its tilt relative to a reference plane, and semi-major axis describes its orbital scale. MOID is the minimum orbital intersection distance.</p></article>
+          <article class="edu-card"><div class="edu-icon"><i class="fa-solid fa-shield-halved"></i></div><h3>Hazard Classification</h3><p>Potentially hazardous classification is based on defined screening criteria. It identifies objects for monitoring and does not mean an impact is expected.</p></article>
+        </div>
+        <div class="info-panel"><strong><i class="fa-solid fa-circle-info"></i> LABEL INTERPRETATION</strong><br>Unlabelled records represent records without a confirmed target label. They must not automatically be interpreted as non-hazardous.</div>
+      </div>
+    </section>
+
+    <!-- Related ASTROHAZARD destinations -->
+    <section class="section reveal" aria-label="Continue exploring ASTROHAZARD">
+      <div class="container">
+        <div class="section-head"><div><div class="section-kicker">05 / RELATED WORKSPACES</div><h2>Continue your exploration</h2><p class="section-desc">Move from individual records to the broader dataset and model evaluation.</p></div></div>
+        <div class="actions-grid">
+          <a class="action-card" href="dashboard.html"><div class="action-icon"><i class="fa-solid fa-chart-column"></i></div><h3>Dataset Dashboard</h3><p>View overall dataset statistics.</p><span class="text-link">OPEN DASHBOARD <i class="fa-solid fa-arrow-right"></i></span></a>
+          <a class="action-card" href="classifier.html"><div class="action-icon"><i class="fa-solid fa-crosshairs"></i></div><h3>Asteroid Classifier</h3><p>Open the asteroid classification interface.</p><span class="text-link">OPEN CLASSIFIER <i class="fa-solid fa-arrow-right"></i></span></a>
+          <a class="action-card" href="insights.html"><div class="action-icon"><i class="fa-solid fa-chart-line"></i></div><h3>Model Insights</h3><p>Explore machine-learning evaluation metrics.</p><span class="text-link">VIEW INSIGHTS <i class="fa-solid fa-arrow-right"></i></span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Shared project footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-main">
+        <div><a class="brand" href="index.html"><span class="brand-mark"><i class="fa-solid fa-meteor"></i></span><span class="brand-name">ASTRO<span>HAZARD</span></span></a><p class="footer-copy">An educational machine-learning project exploring asteroid data, orbital properties, and hazard classification concepts.</p></div>
+        <div><div class="section-kicker">EXPLORE ASTROHAZARD</div><div class="footer-links"><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="classifier.html">Classifier</a><a href="explorer.html" aria-current="page">Explorer</a><a href="insights.html">Model Insights</a><a href="index.html#about">About</a></div></div>
+      </div>
+      <div class="footer-bottom"><span>© 2026 ASTROHAZARD · EDUCATIONAL PROJECT</span><span>Demonstration interface only — not an official monitoring service.</span></div>
+    </div>
+  </footer>
+
+  <script>
+    "use strict";
+
+    // Centralized fictional records. Replace this array with normalized dataset records during integration.
+    const ASTEROID_RECORDS = [
+      {id:"AST-001",name:"Demo Asteroid Alpha",diameter:0.25,magnitude:21.4,eccentricity:0.35,inclination:8.2,moid:0.032,classification:"hazard"},
+      {id:"AST-002",name:"Demo Asteroid Beta",diameter:0.12,magnitude:23.1,eccentricity:0.18,inclination:4.5,moid:0.120,classification:"safe"},
+      {id:"AST-003",name:"Demo Asteroid Gamma",diameter:0.45,magnitude:20.8,eccentricity:0.42,inclination:12.4,moid:0.041,classification:"hazard"},
+      {id:"AST-004",name:"Demo Asteroid Delta",diameter:0.08,magnitude:24.2,eccentricity:0.11,inclination:3.1,moid:0.200,classification:"unknown"},
+      {id:"AST-005",name:"Demo Asteroid Epsilon",diameter:0.31,magnitude:22.5,eccentricity:0.27,inclination:6.7,moid:0.095,classification:"safe"},
+      {id:"AST-006",name:"Demo Asteroid Zeta",diameter:0.67,magnitude:19.6,eccentricity:0.51,inclination:18.3,moid:0.018,classification:"hazard"},
+      {id:"AST-007",name:"Demo Asteroid Eta",diameter:0.04,magnitude:25.8,eccentricity:0.09,inclination:2.4,moid:0.310,classification:"safe"},
+      {id:"AST-008",name:"Demo Asteroid Theta",diameter:0.19,magnitude:22.9,eccentricity:0.63,inclination:21.7,moid:0.078,classification:"unknown"},
+      {id:"AST-009",name:"Demo Asteroid Iota",diameter:0.92,magnitude:18.7,eccentricity:0.22,inclination:11.1,moid:0.055,classification:"hazard"},
+      {id:"AST-010",name:"Demo Asteroid Kappa",diameter:0.15,magnitude:23.8,eccentricity:0.31,inclination:5.8,moid:0.145,classification:"safe"},
+      {id:"AST-011",name:"Demo Asteroid Lambda",diameter:0.38,magnitude:21.9,eccentricity:0.74,inclination:27.5,moid:0.026,classification:"hazard"},
+      {id:"AST-012",name:"Demo Asteroid Mu",diameter:0.06,magnitude:25.1,eccentricity:0.14,inclination:1.9,moid:0.420,classification:"unknown"},
+      {id:"AST-013",name:"Demo Asteroid Nu",diameter:0.53,magnitude:20.2,eccentricity:0.46,inclination:14.8,moid:0.089,classification:"safe"},
+      {id:"AST-014",name:"Demo Asteroid Xi",diameter:0.28,magnitude:22.1,eccentricity:0.58,inclination:32.6,moid:0.063,classification:"safe"},
+      {id:"AST-015",name:"Demo Asteroid Omicron",diameter:1.24,magnitude:17.9,eccentricity:0.39,inclination:9.6,moid:0.014,classification:"hazard"},
+      {id:"AST-016",name:"Demo Asteroid Pi",diameter:0.09,magnitude:24.6,eccentricity:0.07,inclination:3.8,moid:0.275,classification:"safe"},
+      {id:"AST-017",name:"Demo Asteroid Rho",diameter:0.21,magnitude:22.7,eccentricity:0.83,inclination:41.2,moid:0.107,classification:"unknown"},
+      {id:"AST-018",name:"Demo Asteroid Sigma",diameter:0.73,magnitude:19.1,eccentricity:0.29,inclination:16.4,moid:0.038,classification:"hazard"},
+      {id:"AST-019",name:"Demo Asteroid Tau",diameter:0.17,magnitude:23.4,eccentricity:0.24,inclination:7.3,moid:0.188,classification:"safe"},
+      {id:"AST-020",name:"Demo Asteroid Upsilon",diameter:0.34,magnitude:21.7,eccentricity:0.67,inclination:24.9,moid:0.052,classification:"safe"},
+      {id:"AST-021",name:"Demo Asteroid Phi",diameter:0.11,magnitude:24.0,eccentricity:0.16,inclination:10.2,moid:0.335,classification:"unknown"},
+      {id:"AST-022",name:"Demo Asteroid Chi",diameter:0.58,magnitude:19.9,eccentricity:0.48,inclination:19.5,moid:0.021,classification:"hazard"},
+      {id:"AST-023",name:"Demo Asteroid Psi",diameter:0.03,magnitude:26.3,eccentricity:0.05,inclination:1.2,moid:0.510,classification:"safe"},
+      {id:"AST-024",name:"Demo Asteroid Omega",diameter:0.42,magnitude:20.9,eccentricity:0.91,inclination:36.8,moid:0.072,classification:"unknown"},
+      {id:"AST-025",name:"Demo Asteroid Zenith",diameter:0.86,magnitude:18.9,eccentricity:0.33,inclination:13.6,moid:0.029,classification:"hazard"}
+    ];
+
+    const CLASS_LABELS = {
+      hazard:"Potentially Hazardous",
+      safe:"Non-Hazardous",
+      unknown:"Unlabelled"
+    };
+    const state = {
+      search:"",
+      filters:{classification:"all",diameterMin:null,diameterMax:null,eccentricityMin:null,eccentricityMax:null,inclinationMin:null,inclinationMax:null,moidMin:null,moidMax:null},
+      sortKey:"id",
+      sortDirection:"ascending",
+      page:1,
+      pageSize:10
+    };
+
+    const $ = id => document.getElementById(id);
+    const numberFormat = value => new Intl.NumberFormat("en-US").format(value);
+    const numericFields = [
+      {min:"diameterMin",max:"diameterMax",label:"Diameter",low:0,high:10},
+      {min:"eccentricityMin",max:"eccentricityMax",label:"Eccentricity",low:0,high:0.999},
+      {min:"inclinationMin",max:"inclinationMax",label:"Inclination",low:0,high:180},
+      {min:"moidMin",max:"moidMax",label:"MOID",low:0,high:2}
+    ];
+
+    function readRangeValue(id) {
+      const raw = $(id).value.trim();
+      return raw === "" ? null : Number(raw);
+    }
+
+    function collectFilters() {
+      const next = {classification:$("classificationFilter").value};
+      numericFields.forEach(field => {
+        next[field.min] = readRangeValue(field.min);
+        next[field.max] = readRangeValue(field.max);
+      });
+      return next;
+    }
+
+    function validateFilters(filters) {
+      for (const field of numericFields) {
+        const min = filters[field.min], max = filters[field.max];
+        for (const [value,label] of [[min,"minimum"],[max,"maximum"]]) {
+          if (value !== null && (!Number.isFinite(value) || value < field.low || value > field.high)) {
+            return `${field.label} ${label} must be between ${field.low} and ${field.high}.`;
+          }
+        }
+        if (min !== null && max !== null && min > max) {
+          return `${field.label}: minimum cannot exceed maximum.`;
+        }
+      }
+      return "";
+    }
+
+    function getFilteredRecords() {
+      const query = state.search.trim().toLocaleLowerCase();
+      return ASTEROID_RECORDS.filter(record => {
+        if (query && !record.id.toLocaleLowerCase().includes(query) && !record.name.toLocaleLowerCase().includes(query)) return false;
+        if (state.filters.classification !== "all" && record.classification !== state.filters.classification) return false;
+        for (const field of numericFields) {
+          const value = record[field.min.replace("Min","").toLowerCase()];
+          if (state.filters[field.min] !== null && value < state.filters[field.min]) return false;
+          if (state.filters[field.max] !== null && value > state.filters[field.max]) return false;
+        }
+        return true;
+      });
+    }
+
+    function sortRecords(records) {
+      const direction = state.sortDirection === "ascending" ? 1 : -1;
+      return [...records].sort((a,b) => {
+        const left = a[state.sortKey], right = b[state.sortKey];
+        if (typeof left === "string") return left.localeCompare(right,undefined,{numeric:true,sensitivity:"base"}) * direction;
+        return (left - right) * direction;
+      });
+    }
+
+    function classificationBadge(classification) {
+      const className = classification === "hazard" ? "hazard" : classification === "safe" ? "safe" : "unknown";
+      return `<span class="badge ${className}">${CLASS_LABELS[classification]}</span>`;
+    }
+
+    function renderRows(records) {
+      const tbody = $("recordsBody");
+      tbody.innerHTML = records.map(record => `
+        <tr>
+          <td><span class="table-code">${record.id}</span></td>
+          <td><span class="table-name">${record.name}</span></td>
+          <td class="table-num">${record.diameter.toFixed(3)}</td>
+          <td class="table-num">${record.magnitude.toFixed(1)}</td>
+          <td class="table-num">${record.eccentricity.toFixed(3)}</td>
+          <td class="table-num">${record.inclination.toFixed(1)}°</td>
+          <td class="table-num">${record.moid.toFixed(3)}</td>
+          <td>${classificationBadge(record.classification)}</td>
+          <td><div class="row-actions"><a class="row-btn" href="asteroid.html?id=${encodeURIComponent(record.id)}" aria-label="View details for ${record.id}">VIEW DETAILS</a><a class="row-btn classify" href="classifier.html?id=${encodeURIComponent(record.id)}" aria-label="Open ${record.id} in classifier">CLASSIFY</a></div></td>
+        </tr>`).join("");
+    }
+
+    function renderSortIndicators() {
+      document.querySelectorAll("[data-sort]").forEach(button => {
+        const active = button.dataset.sort === state.sortKey;
+        const icon = button.querySelector(".sort-icon");
+        button.setAttribute("aria-sort",active ? state.sortDirection : "none");
+        icon.className = active
+          ? `fa-solid ${state.sortDirection === "ascending" ? "fa-sort-up" : "fa-sort-down"} sort-icon`
+          : "fa-solid fa-sort sort-icon";
+      });
+    }
+
+    function renderPagination(totalPages) {
+      const numbers = $("pageNumbers");
+      numbers.innerHTML = "";
+      const candidates = new Set([1,totalPages,state.page-1,state.page,state.page+1]);
+      [...candidates].filter(page => page >= 1 && page <= totalPages).sort((a,b)=>a-b).forEach((page,index,array) => {
+        if (index > 0 && page - array[index-1] > 1) {
+          const dots = document.createElement("span");
+          dots.textContent = "…"; dots.style.cssText = "padding:0 3px;color:#71849d";
+          numbers.appendChild(dots);
+        }
+        const button = document.createElement("button");
+        button.type = "button"; button.className = `page-btn${page === state.page ? " active" : ""}`;
+        button.textContent = page; button.setAttribute("aria-label",`Page ${page}`);
+        if (page === state.page) button.setAttribute("aria-current","page");
+        button.addEventListener("click",() => { state.page = page; render(); });
+        numbers.appendChild(button);
+      });
+      $("prevPage").disabled = state.page <= 1;
+      $("nextPage").disabled = state.page >= totalPages;
+    }
+
+    function render() {
+      const filtered = sortRecords(getFilteredRecords());
+      const total = filtered.length;
+      const totalPages = Math.max(1,Math.ceil(total / state.pageSize));
+      state.page = Math.min(state.page,totalPages);
+      const startIndex = (state.page - 1) * state.pageSize;
+      const visible = filtered.slice(startIndex,startIndex + state.pageSize);
+
+      renderRows(visible);
+      renderSortIndicators();
+      $("resultSummary").textContent = `${numberFormat(total)} matching demonstration record${total === 1 ? "" : "s"}`;
+      $("recordCount").textContent = total
+        ? `Showing ${startIndex+1}–${Math.min(startIndex+visible.length,total)} of ${numberFormat(total)} matching records`
+        : "Showing 0 matching records";
+      $("tableScroll").style.display = total ? "block" : "none";
+      $("tableBottom").style.display = total ? "flex" : "none";
+      $("emptyState").classList.toggle("visible",total === 0);
+      renderPagination(totalPages);
+      updateFilterFeedback(total);
+    }
+
+    function updateFilterFeedback(total) {
+      const active = [];
+      if (state.filters.classification !== "all") active.push(CLASS_LABELS[state.filters.classification]);
+      numericFields.forEach(field => {
+        if (state.filters[field.min] !== null || state.filters[field.max] !== null) active.push(field.label);
+      });
+      const feedback = $("filterFeedback");
+      feedback.classList.remove("error");
+      feedback.textContent = active.length
+        ? `${active.length} active filter${active.length === 1 ? "" : "s"} · ${numberFormat(total)} match${total === 1 ? "" : "es"}`
+        : "No filters applied.";
+    }
+
+    function applyFilters() {
+      const candidate = collectFilters();
+      const error = validateFilters(candidate);
+      const feedback = $("filterFeedback");
+      if (error) {
+        feedback.textContent = error;
+        feedback.classList.add("error");
+        return false;
+      }
+      feedback.classList.remove("error");
+      state.filters = candidate;
+      state.page = 1;
+      render();
+      return true;
+    }
+
+    function resetFilters() {
+      $("classificationFilter").value = "all";
+      numericFields.forEach(field => { $(field.min).value = ""; $(field.max).value = ""; });
+      state.filters = collectFilters();
+      state.search = "";
+      $("searchInput").value = "";
+      state.page = 1;
+      render();
+    }
+
+    // Search runs only against the local fictional demonstration array.
+    function runSearch() {
+      state.search = $("searchInput").value.trim();
+      state.page = 1;
+      render();
+    }
+
+    // Sorting is client-side and resets to the first result page.
+    document.querySelectorAll("[data-sort]").forEach(button => {
+      button.addEventListener("click",() => {
+        const key = button.dataset.sort;
+        if (state.sortKey === key) state.sortDirection = state.sortDirection === "ascending" ? "descending" : "ascending";
+        else { state.sortKey = key; state.sortDirection = "ascending"; }
+        state.page = 1;
+        render();
+      });
+    });
+
+    $("searchButton").addEventListener("click",runSearch);
+    $("searchInput").addEventListener("input",runSearch);
+    $("searchInput").addEventListener("keydown",event => { if (event.key === "Enter") runSearch(); });
+    $("clearSearch").addEventListener("click",() => { $("searchInput").value = ""; runSearch(); $("searchInput").focus(); });
+    $("applyFilters").addEventListener("click",applyFilters);
+    $("resetFilters").addEventListener("click",resetFilters);
+    $("emptyReset").addEventListener("click",resetFilters);
+    $("pageSize").addEventListener("change",event => { state.pageSize = Number(event.target.value); state.page = 1; render(); });
+    $("prevPage").addEventListener("click",() => { if (state.page > 1) { state.page--; render(); } });
+    $("nextPage").addEventListener("click",() => {
+      const pages = Math.max(1,Math.ceil(getFilteredRecords().length / state.pageSize));
+      if (state.page < pages) { state.page++; render(); }
+    });
+
+    // Mobile filter disclosure and responsive navigation.
+    const menuToggle = $("menuToggle");
+    const primaryNav = $("primaryNav");
+    menuToggle.addEventListener("click",() => {
+      const open = primaryNav.classList.toggle("open");
+      menuToggle.setAttribute("aria-expanded",String(open));
+      menuToggle.setAttribute("aria-label",open ? "Close navigation menu" : "Open navigation menu");
+      menuToggle.innerHTML = open
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+    });
+    primaryNav.querySelectorAll("a").forEach(link => link.addEventListener("click",() => {
+      primaryNav.classList.remove("open");
+      menuToggle.setAttribute("aria-expanded","false");
+      menuToggle.setAttribute("aria-label","Open navigation menu");
+      menuToggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+    }));
+
+    $("filterToggle").addEventListener("click",() => {
+      const content = $("filterContent");
+      const open = content.classList.toggle("open");
+      $("filterToggle").setAttribute("aria-expanded",String(open));
+      $("filterChevron").className = open ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down";
+    });
+
+    // Scroll reveal enhancement; content remains visible when reduced motion is preferred.
+    const revealItems = document.querySelectorAll(".reveal");
+    if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add("in-view"); observer.unobserve(entry.target); }
+        });
+      },{threshold:.1});
+      revealItems.forEach(item => observer.observe(item));
+    } else {
+      revealItems.forEach(item => item.classList.add("in-view"));
+    }
+
+    // Initial render.
+    render();
+  </script>
+</body>
+</html>

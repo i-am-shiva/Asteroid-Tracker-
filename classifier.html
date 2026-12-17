@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#030712">
+  <meta name="description" content="ASTROHAZARD asteroid classifier — an educational frontend demonstration of asteroid hazard classification.">
+  <title>Asteroid Classifier | ASTROHAZARD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300..700&family=Goldman:wght@400;700&family=Michroma&family=Orbitron:wght@500..800&family=Oxanium:wght@500..700&family=Share+Tech+Mono&family=Syne:wght@600..800&family=Tektur:wght@500..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      --space:#030712; --navy:#071426; --blue:#0B1F3A; --ocean:#102C50;
+      --electric:#2563EB; --cyan:#22D3EE; --white:#F1F5F9; --muted:#94A3B8;
+      --violet:#818CF8; --red:#F87171; --green:#34D399;
+      --line:rgba(148,163,184,.16); --glass:rgba(9,25,47,.76);
+      --shadow:0 24px 70px rgba(0,0,0,.28); --radius:22px;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:90px; }
+    body {
+      margin:0; color:var(--white); background:
+        radial-gradient(ellipse at 12% 5%,rgba(37,99,235,.13),transparent 35%),
+        radial-gradient(ellipse at 88% 28%,rgba(34,211,238,.07),transparent 28%),
+        var(--space);
+      font-family:"Outfit",sans-serif; line-height:1.65; overflow-x:hidden;
+    }
+    body::before {
+      content:""; position:fixed; inset:0; pointer-events:none; z-index:-1; opacity:.2;
+      background-image:radial-gradient(1px 1px at 15% 20%,#fff 50%,transparent 60%),
+        radial-gradient(1px 1px at 75% 35%,#fff 50%,transparent 60%),
+        radial-gradient(1px 1px at 45% 80%,#fff 50%,transparent 60%),
+        radial-gradient(2px 2px at 90% 75%,#fff 50%,transparent 60%);
+      background-size:310px 270px,420px 350px,370px 420px,510px 440px;
+    }
+    a { color:inherit; text-decoration:none; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .container { width:min(1160px,calc(100% - 44px)); margin-inline:auto; }
+    .mono { font-family:var(--mono),monospace; letter-spacing:.04em; }
+    .eyebrow { color:var(--cyan); font:500 .72rem var(--mono),monospace; letter-spacing:.16em; text-transform:uppercase; }
+    .muted { color:var(--muted); }
+    .section { padding:92px 0; }
+    .section-head { max-width:700px; margin-bottom:34px; }
+    .section-head h2 { margin:10px 0 12px; font-size:clamp(1.8rem,4vw,2.6rem); line-height:1.15; letter-spacing:-.045em; }
+    .section-head p { color:var(--muted); margin:0; }
+    .btn {
+      display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:48px;
+      padding:0 19px; border:1px solid transparent; border-radius:12px; color:#fff;
+      background:linear-gradient(110deg,var(--electric),#1d4ed8); font-weight:800; font-size:.78rem;
+      letter-spacing:.07em; transition:transform .2s,border-color .2s,box-shadow .2s,background .2s;
+    }
+    .btn:hover { transform:translateY(-2px); box-shadow:0 12px 30px rgba(37,99,235,.24); }
+    .btn:focus-visible,.nav-link:focus-visible,input:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+    .btn.secondary { background:rgba(148,163,184,.07); border-color:var(--line); color:var(--white); }
+    .btn.secondary:hover { border-color:rgba(34,211,238,.45); }
+    .btn:disabled { opacity:.38; cursor:not-allowed; transform:none; box-shadow:none; }
+    /* Navigation */
+    .navbar { position:sticky; top:0; z-index:100; background:rgba(3,7,18,.82); backdrop-filter:blur(18px); border-bottom:1px solid var(--line); }
+    .nav-inner { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:800; letter-spacing:.08em; font-size:.94rem; white-space:nowrap; }
+    .brand-mark { width:34px; height:34px; display:grid; place-items:center; border-radius:11px; color:var(--cyan); background:linear-gradient(145deg,rgba(37,99,235,.28),rgba(34,211,238,.08)); border:1px solid rgba(34,211,238,.28); }
+    .brand span span { color:var(--cyan); }
+    .nav-links { display:flex; align-items:center; gap:25px; }
+    .nav-link { color:var(--muted); font-size:.77rem; font-weight:700; transition:color .2s; }
+    .nav-link:hover,.nav-link.active { color:var(--white); }
+    .nav-link.active { position:relative; }
+    .nav-link.active::after { content:""; position:absolute; left:0; right:0; bottom:-28px; height:2px; background:var(--cyan); box-shadow:0 0 12px rgba(34,211,238,.65); }
+    .menu-toggle { display:none; width:42px; height:42px; border:1px solid var(--line); border-radius:11px; background:transparent; color:var(--white); }
+    /* Hero */
+    .hero { position:relative; padding:76px 0 66px; overflow:hidden; }
+    .hero-grid { display:grid; grid-template-columns:1.15fr .85fr; align-items:center; gap:42px; }
+    .badge { display:inline-flex; align-items:center; gap:9px; padding:7px 11px; border:1px solid rgba(34,211,238,.25); border-radius:999px; color:var(--cyan); background:rgba(34,211,238,.06); font:500 .67rem var(--mono),monospace; letter-spacing:.1em; }
+    .pulse { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 5px rgba(52,211,153,.1); }
+    .hero h1 { margin:20px 0 16px; font-size:clamp(2.6rem,6vw,5rem); line-height:.98; letter-spacing:-.07em; }
+    .hero h1 span { color:var(--cyan); }
+    .hero-copy { max-width:650px; color:#b5c2d4; font-size:1rem; }
+    .hero-note { margin:18px 0 23px; color:var(--muted); font-size:.83rem; }
+    .hero-actions { display:flex; flex-wrap:wrap; gap:12px; }
+    .demo-chip { display:inline-flex; align-items:center; gap:8px; margin-top:20px; color:#fbbf24; font:500 .68rem var(--mono),monospace; letter-spacing:.1em; }
+    .hero-visual { min-height:330px; position:relative; display:grid; place-items:center; }
+    .orbit { position:absolute; width:300px; height:190px; border:1px solid rgba(34,211,238,.2); border-radius:50%; transform:rotate(-28deg); }
+    .orbit.two { width:390px; height:245px; transform:rotate(28deg); border-color:rgba(129,140,248,.18); }
+    .planet { width:146px; height:146px; border-radius:46% 54% 58% 42%; position:relative; z-index:2;
+      background:radial-gradient(circle at 32% 27%,#9ca3af,#4b5563 37%,#1e293b 72%);
+      box-shadow:inset -22px -20px 35px rgba(0,0,0,.55),0 0 65px rgba(37,99,235,.22); transform:rotate(-24deg); }
+    .planet::before,.planet::after { content:""; position:absolute; border-radius:50%; background:rgba(15,23,42,.35); }
+    .planet::before { width:30px;height:20px;top:36px;left:28px; transform:rotate(24deg); }
+    .planet::after { width:19px;height:15px;right:25px;bottom:31px; }
+    .orbit-dot { position:absolute; z-index:3; width:10px;height:10px;border-radius:50%; background:var(--cyan); box-shadow:0 0 18px var(--cyan); top:24%; right:17%; }
+    .hero-status { position:absolute; right:0; bottom:13px; width:205px; padding:15px; border:1px solid var(--line); border-radius:15px; background:rgba(7,20,38,.88); box-shadow:var(--shadow); }
+    .hero-status strong { display:block; margin:5px 0; font-size:.84rem; }
+    .hero-status small { color:var(--muted); font-size:.68rem; }
+    /* Shared panels */
+    .panel { background:linear-gradient(145deg,rgba(16,44,80,.66),rgba(7,20,38,.88)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .workspace { padding-top:28px; }
+    .workspace-grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr); gap:22px; align-items:start; }
+    .form-panel,.result-panel { padding:27px; }
+    .panel-title { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; margin-bottom:24px; }
+    .panel-title h2 { margin:0 0 6px; font-size:1.15rem; letter-spacing:-.025em; }
+    .panel-title p { margin:0; color:var(--muted); font-size:.79rem; }
+    .step-tag { padding:6px 9px; color:var(--cyan); border:1px solid rgba(34,211,238,.2); border-radius:8px; font:500 .62rem var(--mono),monospace; white-space:nowrap; }
+    .field-group { margin-top:23px; }
+    .group-heading { display:flex; align-items:center; gap:9px; margin-bottom:13px; color:#dce8f8; font-size:.8rem; font-weight:800; }
+    .group-heading i { color:var(--cyan); width:16px; }
+    .field-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+    .field { min-width:0; }
+    .field label { display:flex; align-items:center; gap:7px; margin-bottom:7px; color:#d7e1ee; font-size:.73rem; font-weight:700; }
+    .field label .unit { color:var(--muted); font:400 .65rem var(--mono),monospace; }
+    .hint { display:inline-grid; place-items:center; width:14px;height:14px; border:1px solid #64748b; border-radius:50%; color:var(--muted); font:500 .58rem var(--mono),monospace; cursor:help; }
+    .field input { width:100%; height:47px; padding:0 13px; border:1px solid rgba(148,163,184,.2); border-radius:10px; color:var(--white); background:rgba(3,7,18,.55); outline:none; transition:border .2s,box-shadow .2s; }
+    .field input::placeholder { color:#64748b; }
+    .field input:focus { border-color:rgba(34,211,238,.65); box-shadow:0 0 0 3px rgba(34,211,238,.08); }
+    .field input.invalid { border-color:var(--red); }
+    .field-error { display:block; min-height:17px; margin-top:5px; color:var(--red); font-size:.65rem; }
+    .form-footnote { margin:17px 0 0; color:var(--muted); font-size:.69rem; }
+    .form-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    .form-alert { display:none; margin-top:14px; padding:10px 12px; border:1px solid rgba(248,113,113,.3); border-radius:10px; color:#fecaca; background:rgba(248,113,113,.07); font-size:.75rem; }
+    .form-alert.show { display:block; }
+    /* Result */
+    .result-panel { min-height:620px; position:sticky; top:98px; overflow:hidden; }
+    .result-topline { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:23px; }
+    .result-topline h2 { margin:0; font-size:1.08rem; }
+    .demo-label { color:#fbbf24; font:500 .61rem var(--mono),monospace; letter-spacing:.08em; }
+    .empty-state { min-height:490px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:22px; }
+    .empty-orbit { width:150px;height:150px; position:relative; display:grid; place-items:center; margin-bottom:25px; }
+    .empty-orbit::before,.empty-orbit::after { content:""; position:absolute; inset:14px; border:1px solid rgba(34,211,238,.28); border-radius:50%; transform:rotate(35deg) scaleY(.55); }
+    .empty-orbit::after { inset:0; border-color:rgba(129,140,248,.25); transform:rotate(-35deg) scaleY(.55); }
+    .empty-orbit i { color:#64748b; font-size:2.7rem; }
+    .empty-state h3 { margin:0 0 8px; font-size:1.08rem; }
+    .empty-state p { max-width:280px; margin:0; color:var(--muted); font-size:.78rem; }
+    .processing { display:none; min-height:490px; align-items:center; justify-content:center; flex-direction:column; text-align:center; }
+    .processing.active { display:flex; }
+    .loader-ring { width:58px;height:58px; border:3px solid rgba(34,211,238,.12); border-top-color:var(--cyan); border-radius:50%; animation:spin .9s linear infinite; margin-bottom:20px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .processing p { color:var(--muted); font-size:.78rem; }
+    .result-content { display:none; animation:rise .45s ease both; }
+    .result-content.visible { display:block; }
+    @keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    .result-status { padding:19px; border:1px solid rgba(248,113,113,.28); border-radius:15px; background:rgba(248,113,113,.07); }
+    .result-status.safe { border-color:rgba(52,211,153,.28); background:rgba(52,211,153,.07); }
+    .status-overline { color:var(--muted); font:500 .62rem var(--mono),monospace; letter-spacing:.12em; }
+    .status-name { margin:8px 0 4px; color:var(--red); font-size:1.16rem; font-weight:800; line-height:1.3; }
+    .safe .status-name { color:var(--green); }
+    .status-desc { color:#b9c7d8; font-size:.72rem; }
+    .confidence-row { display:flex; align-items:end; justify-content:space-between; margin:22px 0 9px; }
+    .confidence-row span:first-child { color:var(--muted); font-size:.72rem; }
+    .confidence-row strong { color:var(--cyan); font:500 1.25rem var(--mono),monospace; }
+    .confidence-track { height:7px; border-radius:20px; background:rgba(148,163,184,.13); overflow:hidden; }
+    .confidence-fill { height:100%; width:0; border-radius:20px; background:linear-gradient(90deg,var(--electric),var(--cyan)); transition:width 1s ease; }
+    .demo-warning { margin:12px 0 20px; color:#fbbf24; font-size:.66rem; }
+    .explanation { padding:14px; border:1px solid var(--line); border-radius:12px; color:#b9c7d8; font-size:.73rem; }
+    .summary-title { margin:21px 0 10px; font-size:.76rem; }
+    .summary-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .summary-item { padding:10px; border-radius:10px; background:rgba(3,7,18,.4); border:1px solid rgba(148,163,184,.1); }
+    .summary-item small { display:block; color:var(--muted); font-size:.6rem; }
+    .summary-item strong { display:block; margin-top:3px; font:500 .78rem var(--mono),monospace; }
+    .result-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:18px; }
+    .result-actions .btn { min-height:41px; padding-inline:12px; font-size:.65rem; }
+    /* Education sections */
+    .steps-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+    .step-card,.info-card,.feature-card,.quick-card,.metric-card { border:1px solid var(--line); border-radius:17px; background:rgba(9,25,47,.64); }
+    .step-card { padding:21px; position:relative; }
+    .step-number { display:grid; place-items:center; width:36px;height:36px; border-radius:11px; color:var(--cyan); background:rgba(34,211,238,.09); border:1px solid rgba(34,211,238,.2); font:500 .78rem var(--mono),monospace; }
+    .step-card h3 { margin:17px 0 8px; font-size:.88rem; }
+    .step-card p { margin:0; color:var(--muted); font-size:.73rem; }
+    .planned-tag { display:inline-block; margin-top:14px; color:#fbbf24; font:500 .58rem var(--mono),monospace; letter-spacing:.06em; }
+    .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .info-card { padding:25px; }
+    .info-card .icon-box { width:43px;height:43px; display:grid;place-items:center; border-radius:13px; margin-bottom:17px; color:var(--red); background:rgba(248,113,113,.1); }
+    .info-card.safe-card .icon-box { color:var(--green); background:rgba(52,211,153,.1); }
+    .info-card h3 { margin:0 0 9px; font-size:1rem; }
+    .info-card p { margin:0; color:var(--muted); font-size:.78rem; }
+    .educational-note { margin-top:17px; padding:15px 18px; border-left:2px solid var(--cyan); color:#c1d0e1; background:rgba(34,211,238,.045); font-size:.76rem; }
+    .criteria-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:25px; }
+    .metric-card { padding:23px; }
+    .metric-card small { color:var(--muted); font:500 .64rem var(--mono),monospace; letter-spacing:.08em; }
+    .metric-card strong { display:block; margin:8px 0 4px; color:var(--cyan); font:500 clamp(1.8rem,4vw,2.5rem) var(--mono),monospace; }
+    .metric-card p { margin:0; color:var(--muted); font-size:.72rem; }
+    .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; }
+    .feature-card { padding:18px; transition:transform .2s,border-color .2s; }
+    .feature-card:hover,.quick-card:hover { transform:translateY(-4px); border-color:rgba(34,211,238,.35); }
+    .feature-icon { color:var(--cyan); font-size:1rem; }
+    .feature-card h3 { margin:12px 0 3px; font-size:.83rem; }
+    .feature-card .unit { color:var(--violet); font:500 .62rem var(--mono),monospace; }
+    .feature-card p { margin:8px 0 0; color:var(--muted); font-size:.69rem; }
+    .quick-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; }
+    .quick-card { display:block; padding:22px; transition:transform .2s,border-color .2s; }
+    .quick-card i { color:var(--cyan); font-size:1.1rem; }
+    .quick-card h3 { margin:14px 0 5px; font-size:.9rem; }
+    .quick-card p { margin:0; color:var(--muted); font-size:.72rem; }
+    .quick-card .arrow { display:inline-block; margin-top:16px; color:var(--cyan); font-size:.7rem; }
+    .disclaimer { padding:23px; display:flex; gap:15px; align-items:flex-start; border:1px solid rgba(251,191,36,.24); border-radius:16px; background:rgba(251,191,36,.045); }
+    .disclaimer i { color:#fbbf24; margin-top:3px; }
+    .disclaimer h3 { margin:0 0 5px; font-size:.82rem; }
+    .disclaimer p { margin:0; color:#b8c5d5; font-size:.72rem; }
+    /* Footer */
+    footer { border-top:1px solid var(--line); padding:42px 0 25px; background:rgba(3,7,18,.55); }
+    .footer-grid { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:35px; padding-bottom:28px; }
+    .footer-copy { max-width:360px; margin:13px 0 0; color:var(--muted); font-size:.72rem; }
+    .footer-col h4 { margin:0 0 13px; font-size:.76rem; }
+    .footer-links { display:grid; gap:8px; }
+    .footer-links a { color:var(--muted); font-size:.7rem; }
+    .footer-links a:hover { color:var(--cyan); }
+    .copyright { display:flex; justify-content:space-between; gap:20px; padding-top:18px; border-top:1px solid var(--line); color:#64748b; font-size:.65rem; }
+    .reveal { opacity:0; transform:translateY(18px); transition:opacity .65s ease,transform .65s ease; }
+    .reveal.in-view { opacity:1; transform:translateY(0); }
+    @media (max-width:950px) {
+      .nav-links { gap:15px; }
+      .workspace-grid { grid-template-columns:1fr; }
+      .result-panel { position:relative; top:auto; min-height:unset; }
+      .empty-state,.processing { min-height:330px; }
+      .steps-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    @media (max-width:700px) {
+      .container { width:min(100% - 32px,560px); }
+      .nav-inner { min-height:68px; }
+      .menu-toggle { display:grid; place-items:center; }
+      .nav-links { display:none; position:absolute; top:68px; left:0; right:0; padding:16px 22px 21px; background:rgba(3,7,18,.97); border-bottom:1px solid var(--line); flex-direction:column; align-items:stretch; gap:0; }
+      .nav-links.open { display:flex; }
+      .nav-link { padding:12px 4px; }
+      .nav-link.active::after { display:none; }
+      .hero { padding:58px 0 35px; }
+      .hero-grid { grid-template-columns:1fr; gap:5px; }
+      .hero-visual { min-height:260px; }
+      .orbit { width:240px;height:150px; }
+      .orbit.two { width:300px;height:190px; }
+      .planet { width:118px;height:118px; }
+      .hero-status { right:2px; bottom:0; }
+      .section { padding:66px 0; }
+      .form-panel,.result-panel { padding:20px; }
+      .field-grid { grid-template-columns:1fr; gap:7px; }
+      .info-grid,.criteria-grid { grid-template-columns:1fr; }
+      .feature-grid { grid-template-columns:repeat(2,1fr); }
+      .quick-grid { grid-template-columns:1fr; }
+      .footer-grid { grid-template-columns:1fr 1fr; }
+      .footer-grid > div:first-child { grid-column:1/-1; }
+      .copyright { flex-direction:column; gap:5px; }
+    }
+    @media (max-width:430px) {
+      .steps-grid { grid-template-columns:1fr; }
+      .feature-grid { grid-template-columns:1fr; }
+      .form-actions .btn { flex:1; }
+      .hero h1 { font-size:2.55rem; }
+      .hero-status { width:178px; }
+      .summary-grid { grid-template-columns:1fr 1fr; }
+      .footer-grid { grid-template-columns:1fr; }
+      .footer-grid > div:first-child { grid-column:auto; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+      .reveal { opacity:1; transform:none; }
+    }
+  </style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="navbar" aria-label="Main navigation">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="ASTROHAZARD home">
+        <span class="brand-mark"><i class="fa-solid fa-meteor"></i></span>
+        <span>ASTRO<span>HAZARD</span></span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+      <div class="nav-links" id="navLinks">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="dashboard.html">Dashboard</a>
+        <a class="nav-link active" href="classifier.html" aria-current="page">Classifier</a>
+        <a class="nav-link" href="explorer.html">Explorer</a>
+        <a class="nav-link" href="insights.html">Model Insights</a>
+        <a class="nav-link" href="about.html">About</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Page introduction -->
+    <header class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge"><span class="pulse"></span> AI-POWERED ASTEROID ANALYSIS</div>
+          <h1>ASTEROID<br><span>CLASSIFIER</span></h1>
+          <p class="hero-copy">Analyze asteroid characteristics and explore machine-learning-based hazard classification through an intuitive scientific interface.</p>
+          <p class="hero-note">Enter the available physical and orbital parameters to explore a demonstration classification result.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#classifier"><i class="fa-solid fa-crosshairs"></i> OPEN CLASSIFIER</a>
+            <a class="btn secondary" href="#how-it-works">HOW IT WORKS <i class="fa-solid fa-arrow-down"></i></a>
+          </div>
+          <div class="demo-chip"><i class="fa-solid fa-flask"></i> DEMO MODE · FRONTEND SIMULATION</div>
+        </div>
+        <div class="hero-visual" aria-label="Decorative asteroid and orbital illustration">
+          <div class="orbit"></div><div class="orbit two"></div><span class="orbit-dot"></span><div class="planet"></div>
+          <div class="hero-status">
+            <span class="eyebrow">SYSTEM STATUS</span>
+            <strong><i class="fa-solid fa-circle" style="font-size:.48rem;color:var(--green)"></i> Interface operational</strong>
+            <small>Prediction engine: not connected</small>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Interactive classification workspace -->
+    <section class="container workspace" id="classifier">
+      <div class="workspace-grid">
+        <section class="panel form-panel" aria-labelledby="parameters-title">
+          <div class="panel-title">
+            <div><h2 id="parameters-title">ASTEROID PARAMETERS</h2><p>Enter the asteroid characteristics required for classification.</p></div>
+            <span class="step-tag">INPUT / 01</span>
+          </div>
+          <form id="asteroidForm" novalidate>
+            <div class="field-group">
+              <div class="group-heading"><i class="fa-solid fa-meteor"></i> PHYSICAL PROPERTIES</div>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="magnitude">Absolute Magnitude <span class="unit">(H)</span> <span class="hint" title="A measure of intrinsic brightness; smaller values indicate brighter objects.">i</span></label>
+                  <input id="magnitude" name="magnitude" type="number" step="any" min="-5" max="40" placeholder="e.g. 20.5" required>
+                  <small class="field-error" id="magnitudeError"></small>
+                </div>
+                <div class="field">
+                  <label for="diameter">Estimated Diameter <span class="unit">(km)</span> <span class="hint" title="Estimated mean diameter of the asteroid.">i</span></label>
+                  <input id="diameter" name="diameter" type="number" step="any" min="0.000001" max="1000" placeholder="e.g. 0.35" required>
+                  <small class="field-error" id="diameterError"></small>
+                </div>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="group-heading"><i class="fa-solid fa-earth-americas"></i> ORBITAL PROPERTIES</div>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="eccentricity">Eccentricity <span class="unit">(e)</span> <span class="hint" title="Describes the shape of an orbit. Standard elliptical orbits have eccentricity from 0 up to, but not including, 1.">i</span></label>
+                  <input id="eccentricity" name="eccentricity" type="number" step="any" min="0" max="0.999999" placeholder="e.g. 0.42" required>
+                  <small class="field-error" id="eccentricityError"></small>
+                </div>
+                <div class="field">
+                  <label for="inclination">Inclination <span class="unit">(degrees)</span> <span class="hint" title="The tilt of the orbit relative to the reference plane.">i</span></label>
+                  <input id="inclination" name="inclination" type="number" step="any" min="0" max="180" placeholder="e.g. 12.8" required>
+                  <small class="field-error" id="inclinationError"></small>
+                </div>
+                <div class="field">
+                  <label for="moid">Earth MOID <span class="unit">(AU)</span> <span class="hint" title="Minimum Orbit Intersection Distance between the asteroid's orbit and Earth's orbit.">i</span></label>
+                  <input id="moid" name="moid" type="number" step="any" min="0" max="10" placeholder="e.g. 0.032" required>
+                  <small class="field-error" id="moidError"></small>
+                </div>
+                <div class="field">
+                  <label for="axis">Semi-major Axis <span class="unit">(AU)</span> <span class="hint" title="Half the longest diameter of an elliptical orbit; a measure of orbital size.">i</span></label>
+                  <input id="axis" name="axis" type="number" step="any" min="0.000001" max="1000" placeholder="e.g. 1.82" required>
+                  <small class="field-error" id="axisError"></small>
+                </div>
+              </div>
+            </div>
+            <p class="form-footnote"><i class="fa-solid fa-circle-info"></i> These fields are provisional demonstration inputs. The final feature schema must be matched to the trained model and source dataset.</p>
+            <div class="form-alert" id="formAlert" role="alert">Please correct the highlighted fields before submitting.</div>
+            <div class="form-actions">
+              <button class="btn" type="submit" id="classifyButton"><i class="fa-solid fa-wand-magic-sparkles"></i> CLASSIFY ASTEROID</button>
+              <button class="btn secondary" type="reset"><i class="fa-solid fa-rotate-left"></i> CLEAR FORM</button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="panel result-panel" aria-live="polite" aria-labelledby="result-title">
+          <div class="result-topline">
+            <h2 id="result-title">CLASSIFICATION RESULT</h2>
+            <span class="demo-label"><i class="fa-solid fa-flask"></i> DEMO RESULTS</span>
+          </div>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-orbit"><i class="fa-solid fa-meteor"></i></div>
+            <h3>Awaiting asteroid data</h3>
+            <p>Your asteroid analysis will appear here. Complete all six parameters to run the interface demonstration.</p>
+          </div>
+          <div class="processing" id="processingState">
+            <div class="loader-ring"></div>
+            <strong>PROCESSING DEMONSTRATION</strong>
+            <p>Validating sample parameters…</p>
+          </div>
+          <div class="result-content" id="resultContent">
+            <div class="result-status" id="resultStatus">
+              <div class="status-overline">SIMULATED CLASSIFICATION</div>
+              <div class="status-name" id="statusName">POTENTIALLY HAZARDOUS</div>
+              <div class="status-desc" id="statusDesc">Demonstration category only</div>
+            </div>
+            <div class="confidence-row"><span>Illustrative demo confidence</span><strong id="confidenceValue">92%</strong></div>
+            <div class="confidence-track"><div class="confidence-fill" id="confidenceFill"></div></div>
+            <p class="demo-warning"><i class="fa-solid fa-triangle-exclamation"></i> Illustrative demonstration value — not generated by a trained model.</p>
+            <div class="explanation" id="resultExplanation">This result is simulated to demonstrate how the classification interface will present an output once the trained model is connected.</div>
+            <h3 class="summary-title">SUBMITTED INPUT SUMMARY</h3>
+            <div class="summary-grid" id="summaryGrid"></div>
+            <div class="result-actions">
+              <button class="btn secondary" type="button" id="analyzeAnother"><i class="fa-solid fa-rotate"></i> ANALYZE ANOTHER</button>
+              <a class="btn secondary" href="explorer.html"><i class="fa-solid fa-database"></i> EXPLORE DATASET</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Process explanation -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">WORKFLOW OVERVIEW</span>
+          <h2>HOW THE CLASSIFIER WORKS</h2>
+          <p>A typical classification pipeline transforms supplied measurements into a model output. The live page currently demonstrates the interface stages only.</p>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card reveal"><span class="step-number">01</span><h3>Input Parameters</h3><p>The user enters physical and orbital properties of an asteroid.</p><span class="planned-tag">USER INPUT</span></article>
+          <article class="step-card reveal"><span class="step-number">02</span><h3>Data Validation</h3><p>The entered values are checked for missing fields, invalid values, and acceptable ranges.</p><span class="planned-tag">ACTIVE IN DEMO</span></article>
+          <article class="step-card reveal"><span class="step-number">03</span><h3>Machine Learning Model</h3><p>The trained classification model will analyze the selected asteroid features once backend integration is implemented.</p><span class="planned-tag">PLANNED · NOT CONNECTED</span></article>
+          <article class="step-card reveal"><span class="step-number">04</span><h3>Classification Output</h3><p>The system will display the predicted category and supporting explanation.</p><span class="planned-tag">SIMULATED IN DEMO</span></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Classification definitions -->
+    <section class="section" id="classification-guide">
+      <div class="container">
+        <div class="section-head reveal"><span class="eyebrow">SCIENTIFIC CONTEXT</span><h2>UNDERSTANDING ASTEROID HAZARD CLASSIFICATION</h2><p>Hazard terminology is a screening and monitoring concept, not a statement that an impact will occur.</p></div>
+        <div class="info-grid">
+          <article class="info-card reveal"><div class="icon-box"><i class="fa-solid fa-triangle-exclamation"></i></div><h3>Potentially Hazardous Asteroid</h3><p>An asteroid may be classified as potentially hazardous based on established orbital and size-related criteria. This classification indicates that the object deserves scientific attention, not that a collision is expected.</p></article>
+          <article class="info-card safe-card reveal"><div class="icon-box"><i class="fa-solid fa-shield-halved"></i></div><h3>Non-Hazardous Asteroid</h3><p>An asteroid classified as non-hazardous does not meet the applicable potentially hazardous classification criteria under the assessment being used.</p></article>
+        </div>
+        <div class="educational-note reveal"><strong>Important distinction:</strong> Potentially hazardous asteroid classification is not the same as predicting an impact.</div>
+      </div>
+    </section>
+
+    <!-- Conventional reference criteria -->
+    <section class="section" id="pha-criteria">
+      <div class="container">
+        <div class="section-head reveal"><span class="eyebrow">REFERENCE PARAMETERS</span><h2>REFERENCE: POTENTIALLY HAZARDOUS ASTEROID CRITERIA</h2><p>Commonly used screening criteria combine an orbit-related threshold with an absolute-magnitude threshold.</p></div>
+        <div class="criteria-grid">
+          <article class="metric-card reveal"><small>EARTH MINIMUM ORBIT INTERSECTION DISTANCE</small><strong>≤ 0.05 AU</strong><p>Earth MOID screening threshold.</p></article>
+          <article class="metric-card reveal"><small>ABSOLUTE MAGNITUDE</small><strong>H ≤ 22.0</strong><p>Brightness-based size proxy threshold.</p></article>
+        </div>
+        <div class="educational-note reveal">These are conventional PHA screening criteria. They are not a substitute for full orbital uncertainty analysis or impact-probability assessment. The actual dataset target label and trained model output may not be identical to a rule-based assessment.</div>
+      </div>
+    </section>
+
+    <!-- Feature descriptions -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal"><span class="eyebrow">INPUT FEATURE GUIDE</span><h2>WHAT INFLUENCES CLASSIFICATION?</h2><p>These example measurements help describe an asteroid's physical characteristics and orbit.</p></div>
+        <div class="feature-grid">
+          <article class="feature-card reveal"><i class="fa-solid fa-sun feature-icon"></i><h3>Absolute Magnitude</h3><span class="unit">H · MAGNITUDE</span><p>Describes intrinsic brightness and can help estimate size when reflectivity assumptions are available.</p></article>
+          <article class="feature-card reveal"><i class="fa-solid fa-ruler-combined feature-icon"></i><h3>Diameter</h3><span class="unit">KILOMETRES</span><p>Represents the estimated physical size of the asteroid.</p></article>
+          <article class="feature-card reveal"><i class="fa-solid fa-ellipsis feature-icon"></i><h3>Eccentricity</h3><span class="unit">DIMENSIONLESS</span><p>Describes how much an orbit deviates from a circular shape.</p></article>
+          <article class="feature-card reveal"><i class="fa-solid fa-compass feature-icon"></i><h3>Inclination</h3><span class="unit">DEGREES</span><p>Measures the tilt of an orbit relative to a reference plane.</p></article>
+          <article class="feature-card reveal"><i class="fa-solid fa-arrows-left-right feature-icon"></i><h3>MOID</h3><span class="unit">ASTRONOMICAL UNITS</span><p>Measures the minimum separation between two orbital paths.</p></article>
+          <article class="feature-card reveal"><i class="fa-solid fa-circle-notch feature-icon"></i><h3>Semi-major Axis</h3><span class="unit">ASTRONOMICAL UNITS</span><p>Describes the scale of an elliptical orbit.</p></article>
+        </div>
+        <div class="educational-note reveal">The final features and their importance must be determined from the trained model and its dataset. These examples are educational and do not represent measured feature importance.</div>
+      </div>
+    </section>
+
+    <!-- Quick navigation -->
+    <section class="section" id="quick-actions">
+      <div class="container">
+        <div class="section-head reveal"><span class="eyebrow">CONTINUE EXPLORING</span><h2>QUICK ACTIONS</h2><p>Move between the main areas of the ASTROHAZARD project.</p></div>
+        <div class="quick-grid">
+          <a class="quick-card reveal" href="dashboard.html"><i class="fa-solid fa-chart-line"></i><h3>Dashboard</h3><p>View dataset statistics and model performance.</p><span class="arrow">OPEN DASHBOARD <i class="fa-solid fa-arrow-right"></i></span></a>
+          <a class="quick-card reveal" href="explorer.html"><i class="fa-solid fa-magnifying-glass-chart"></i><h3>Explorer</h3><p>Search and inspect asteroid dataset records.</p><span class="arrow">EXPLORE DATA <i class="fa-solid fa-arrow-right"></i></span></a>
+          <a class="quick-card reveal" href="insights.html"><i class="fa-solid fa-brain"></i><h3>Model Insights</h3><p>Explore model evaluation and performance metrics.</p><span class="arrow">VIEW INSIGHTS <i class="fa-solid fa-arrow-right"></i></span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scientific disclaimer -->
+    <section class="container" style="padding-bottom:76px">
+      <div class="disclaimer reveal">
+        <i class="fa-solid fa-shield-halved"></i>
+        <div><h3>SCIENTIFIC & EDUCATIONAL DISCLAIMER</h3><p>ASTROHAZARD is an educational machine-learning project. This page currently demonstrates a frontend classification workflow using simulated results. It is not connected to a trained model or official asteroid monitoring service. Potentially hazardous classification does not mean an asteroid is expected to collide with Earth. This interface does not provide official warnings or impact probabilities.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div><a class="brand" href="index.html"><span class="brand-mark"><i class="fa-solid fa-meteor"></i></span><span>ASTRO<span>HAZARD</span></span></a><p class="footer-copy">An educational machine-learning project exploring asteroid data and hazard classification concepts.</p></div>
+        <div class="footer-col"><h4>EXPLORE</h4><div class="footer-links"><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="classifier.html">Classifier</a><a href="explorer.html">Explorer</a></div></div>
+        <div class="footer-col"><h4>PROJECT</h4><div class="footer-links"><a href="insights.html">Model Insights</a><a href="about.html">About</a><a href="#pha-criteria">PHA Criteria</a><a href="#classification-guide">Classification Guide</a></div></div>
+      </div>
+      <div class="copyright"><span>© 2026 ASTROHAZARD · EDUCATIONAL PROJECT</span><span>Demonstration interface only — not an official monitoring service.</span></div>
+    </div>
+  </footer>
+
+  <script>
+    // Responsive navigation
+    const menuToggle = document.getElementById('menuToggle');
+    const navLinks = document.getElementById('navLinks');
+    menuToggle.addEventListener('click', () => {
+      const isOpen = navLinks.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.innerHTML = isOpen ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+    });
+    navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      navLinks.classList.remove('open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.innerHTML = '<i class="fa-solid fa-bars"></i>';
+    }));
+
+    // Reveal sections as they enter the viewport; keep content visible without IntersectionObserver.
+    const revealItems = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealItems.forEach(item => revealObserver.observe(item));
+    } else {
+      revealItems.forEach(item => item.classList.add('in-view'));
+    }
+
+    // Form configuration: these are provisional UI validation bounds, not a model schema.
+    const fields = [
+      { id:'magnitude', label:'Absolute Magnitude', unit:'H', min:-5, max:40 },
+      { id:'diameter', label:'Estimated Diameter', unit:'km', min:0.000001, max:1000, exclusiveMin:true },
+      { id:'eccentricity', label:'Eccentricity', unit:'', min:0, max:0.999999 },
+      { id:'inclination', label:'Inclination', unit:'°', min:0, max:180 },
+      { id:'moid', label:'Earth MOID', unit:'AU', min:0, max:10 },
+      { id:'axis', label:'Semi-major Axis', unit:'AU', min:0.000001, max:1000, exclusiveMin:true }
+    ];
+    const form = document.getElementById('asteroidForm');
+    const alertBox = document.getElementById('formAlert');
+    const classifyButton = document.getElementById('classifyButton');
+    const emptyState = document.getElementById('emptyState');
+    const processingState = document.getElementById('processingState');
+    const resultContent = document.getElementById('resultContent');
+    const resultStatus = document.getElementById('resultStatus');
+    let processingTimer = null;
+
+    function validateField(field) {
+      const input = document.getElementById(field.id);
+      const error = document.getElementById(field.id + 'Error');
+      const raw = input.value.trim();
+      let message = '';
+      const value = Number(raw);
+      if (raw === '') message = 'This field is required.';
+      else if (!Number.isFinite(value)) message = 'Enter a valid finite number.';
+      else if (field.exclusiveMin ? value <= field.min : value < field.min) message = field.exclusiveMin ? `Must be greater than ${field.min}.` : `Must be at least ${field.min}.`;
+      else if (value > field.max) message = `Must be no greater than ${field.max}.`;
+      input.classList.toggle('invalid', Boolean(message));
+      input.setAttribute('aria-invalid', String(Boolean(message)));
+      error.textContent = message;
+      return !message;
+    }
+    fields.forEach(field => {
+      document.getElementById(field.id).addEventListener('input', () => {
+        validateField(field);
+        if (alertBox.classList.contains('show')) {
+          const allValid = fields.every(validateField);
+          if (allValid) alertBox.classList.remove('show');
+        }
+      });
+    });
+
+    function getValues() {
+      return Object.fromEntries(fields.map(field => [field.id, Number(document.getElementById(field.id).value)]));
+    }
+    function renderSummary(values) {
+      const grid = document.getElementById('summaryGrid');
+      grid.innerHTML = '';
+      fields.forEach(field => {
+        const item = document.createElement('div');
+        item.className = 'summary-item';
+        const label = document.createElement('small');
+        label.textContent = field.label;
+        const value = document.createElement('strong');
+        value.textContent = `${values[field.id]}${field.unit ? ' ' + field.unit : ''}`;
+        item.append(label, value);
+        grid.appendChild(item);
+      });
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (processingTimer) clearTimeout(processingTimer);
+      const valid = fields.map(validateField).every(Boolean);
+      if (!valid) {
+        alertBox.classList.add('show');
+        form.querySelector('.invalid')?.focus();
+        return;
+      }
+      alertBox.classList.remove('show');
+      const values = getValues();
+      classifyButton.disabled = true;
+      emptyState.style.display = 'none';
+      resultContent.classList.remove('visible');
+      processingState.classList.add('active');
+      processingTimer = setTimeout(() => {
+        // Deliberately simulated UI behavior; no model, API, or hazard prediction is run.
+        const screeningLike = values.moid <= 0.05 && values.magnitude <= 22;
+        const hazardousDemo = screeningLike;
+        const demoConfidence = hazardousDemo ? 92 : 88;
+        resultStatus.classList.toggle('safe', !hazardousDemo);
+        document.getElementById('statusName').textContent = hazardousDemo ? 'POTENTIALLY HAZARDOUS' : 'NON-HAZARDOUS';
+        document.getElementById('statusDesc').textContent = hazardousDemo
+          ? 'Illustrative category selected for this interface demonstration.'
+          : 'Illustrative category selected for this interface demonstration.';
+        document.getElementById('confidenceValue').textContent = demoConfidence + '%';
+        document.getElementById('confidenceFill').style.width = demoConfidence + '%';
+        document.getElementById('resultExplanation').textContent =
+          'This result is simulated to demonstrate how the classification interface will present an output once the trained model is connected. The demo uses a simple illustrative branch based on entered MOID and absolute magnitude values; it is not a trained model, official PHA determination, or impact-risk assessment.';
+        renderSummary(values);
+        processingState.classList.remove('active');
+        resultContent.classList.add('visible');
+        classifyButton.disabled = false;
+      }, 1050);
+    });
+
+    form.addEventListener('reset', () => {
+      if (processingTimer) clearTimeout(processingTimer);
+      fields.forEach(field => {
+        const input = document.getElementById(field.id);
+        input.classList.remove('invalid');
+        input.setAttribute('aria-invalid', 'false');
+        document.getElementById(field.id + 'Error').textContent = '';
+      });
+      alertBox.classList.remove('show');
+      classifyButton.disabled = false;
+      processingState.classList.remove('active');
+      resultContent.classList.remove('visible');
+      emptyState.style.display = 'flex';
+      document.getElementById('confidenceFill').style.width = '0';
+    });
+
+    document.getElementById('analyzeAnother').addEventListener('click', () => {
+      form.reset();
+      document.getElementById('magnitude').focus();
+      document.getElementById('classifier').scrollIntoView({ behavior:'smooth' });
+    });
+  </script>
+</body>
+</html>
